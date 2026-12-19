@@ -1,0 +1,9 @@
+name = "secret-santa"
+compatibility_date = "2026-12-19"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "secret-santa-db"
+database_id = "5646f99f-2e74-4b31-b1fb-c7f823ce4c30"
+migrations_dir = "migrations"
