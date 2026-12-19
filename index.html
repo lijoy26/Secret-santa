@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#202820;background:#f5f7f2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#e5f2e6,#f7f7f2 55%);padding:24px 14px}
+main{max-width:720px;margin:28px auto}.hero{text-align:center;margin-bottom:24px}.hat{font-size:44px}
+h1{margin:4px 0;color:#174d35;font-size:clamp(30px,6vw,44px)}.sub{color:#526357}
+.card{background:white;border:1px solid #e1e9df;border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 8px 28px #1c4a2510}
+h2{margin:0 0 14px;color:#174d35;font-size:20px}label{display:block;font-weight:650;margin:12px 0 6px}
+input,textarea{width:100%;border:1px solid #cbd8cb;border-radius:10px;padding:12px;font:inherit;background:#fff}
+textarea{min-height:150px;resize:vertical}.hint{font-size:13px;color:#66756a;margin-top:6px}
+button{border:0;border-radius:10px;background:#17623d;color:white;padding:12px 17px;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.secondary{background:#e9f1e9;color:#174d35}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.result{border:1px solid #dce8dc;border-radius:12px;padding:13px;margin:10px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+a{color:#17623d;overflow-wrap:anywhere}.hidden{display:none}.error{color:#a52828}.success{color:#17623d}.big{font-size:25px;font-weight:800;color:#17623d}.footer{text-align:center;color:#718075;font-size:12px;margin:25px}
+</style></head>
+<body><main>
+<header class="hero"><div class="hat">🎅🎄</div><h1>Secret Santa</h1><div class="sub">A little mystery. A lot of Christmas cheer.</div></header>
+<section id="admin" class="card">
+<h2>🎁 Create your Secret Santa draw</h2>
+<p class="hint">Admin: enter your setup password and participant names. Use one name per line. Each person receives a unique private link.</p>
+<label for="pw">Admin password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Your admin password">
+<label for="names">Participant names</label><textarea id="names" placeholder="Alex&#10;Jamie&#10;Taylor&#10;Morgan"></textarea>
+<div class="hint">At least 2 participants. Names must be unique.</div>
+<p><button id="create">Create Secret Santa links</button></p><div id="adminMsg" role="status"></div>
+<div id="links" class="hidden"><h2>Private participant links</h2><p class="hint">Send each person only their own link. Do not post the full list in a group chat.</p><div id="linkList"></div></div>
+</section>
+<section id="reveal" class="card hidden"><h2>🎄 Your Secret Santa assignment</h2><p id="revealMsg">Checking your private link…</p><div id="answer" class="big"></div><p class="hint">Keep it secret until gift time!</p></section>
+<footer class="footer">Made for sharing a little Christmas magic ✨</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function showError(el,msg){el.className="error";el.textContent=msg}
+const params=new URLSearchParams(location.search), token=params.get("token");
+if(token){$("admin").classList.add("hidden");$("reveal").classList.remove("hidden");fetch("/api/reveal/"+encodeURIComponent(token),{cache:"no-store"}).then(async r=>{let d=await r.json();if(!r.ok)throw Error(d.error||"This link is invalid.");$("revealMsg").textContent="Your person to surprise is:";$("answer").textContent=d.recipient;}).catch(e=>showError($("revealMsg"),e.message));}
+$("create").addEventListener("click",async()=>{
+ const btn=$("create"),msg=$("adminMsg");btn.disabled=true;msg.className="";msg.textContent="Creating assignments…";$("links").classList.add("hidden");
+ try{
+  const names=$("names").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const r=await fetch("/api/create",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:$("pw").value,names})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Could not create the draw.");
+  const list=$("linkList");list.replaceChildren();
+  d.links.forEach(item=>{
+   const wrap=document.createElement("div");wrap.className="result";
+   const left=document.createElement("div");const strong=document.createElement("strong");strong.textContent=item.name;const br=document.createElement("br");const a=document.createElement("a");a.href=item.url;a.textContent=item.url;a.target="_blank";a.rel="noopener";left.append(strong,br,a);
+   const share=document.createElement("button");share.textContent="Share on WhatsApp";share.addEventListener("click",()=>window.open("https://wa.me/?text="+encodeURIComponent("Hi "+item.name+"! Here is your private Secret Santa link: "+item.url)," _blank"));
+   wrap.append(left,share);list.append(wrap);
+  });
+  $("links").classList.remove("hidden");msg.className="success";msg.textContent="Draw created! Send each participant their own link.";
+ }catch(e){showError(msg,e.message)}finally{btn.disabled=false}
+});
+</script></body></html>
