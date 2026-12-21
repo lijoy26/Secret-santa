@@ -221,9 +221,10 @@ export default {
 
     // Create Secret Santa draw
     if (
-      url.pathname === "/api/draw" &&
-      request.method === "POST"
-    ) {
+  (url.pathname === "/api/create" ||
+   url.pathname === "/api/draw") &&
+  request.method === "POST"
+) {
       return createDraw(request, env);
     }
 
